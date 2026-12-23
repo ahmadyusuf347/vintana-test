@@ -36,44 +36,27 @@ const englishText={
  'Belum bayar':'Not paid',
  'Menunggu verifikasi':'Pending verification','Lunas':'Paid','Dibatalkan':'Cancelled',
  'SELAMAT DATANG KEMBALI':'WELCOME BACK','Masuk':'Sign in','Silakan masuk untuk melanjutkan perjalanan Anda.':'Sign in to continue your journey.',
- 'Lupa password?':'Forgot your password?','Belum menerima email verifikasi?':"Haven't received a verification email?",
- 'Kirim ulang':'Resend','Belum punya akun?':"Don't have an account?",'Daftar sekarang':'Create an account',
+ 'Belum punya akun?':"Don't have an account?",'Daftar sekarang':'Create an account',
  'MULAI PETUALANGANMU':'START YOUR JOURNEY','Buat akun':'Create account',
  'Daftar untuk menyimpan booking dan merencanakan trip.':'Sign up to save bookings and plan your trips.',
  'Password (8–72 byte)':'Password (8-72 bytes)','DAFTAR':'SIGN UP','Sudah punya akun?':'Already have an account?',
- 'PEMULIHAN AKUN':'ACCOUNT RECOVERY','Masukkan email akun Anda. Kami akan mengirim tautan untuk mengatur ulang password.':'Enter your account email. We will send you a link to reset your password.',
- 'KIRIM TAUTAN':'SEND RESET LINK','Kembali ke login':'Back to sign in','Verifikasi email':'Email verification',
- 'Memverifikasi alamat email...':'Verifying your email address...','Atur ulang password':'Reset password',
- 'Password baru':'New password','Ulangi password':'Confirm password','Simpan password':'Save password',
+ 'Akun berhasil dibuat. Silakan masuk.':'Account created. Please sign in.',
  'Booking saya':'My bookings','Transfer ke':'Transfer to','a.n.':'in the name of','lalu unggah bukti dan kirim juga lewat WhatsApp.':'then upload your proof of payment and send it via WhatsApp.',
  'Status:':'Status:','Unggah bukti':'Upload proof of payment','Kirim via WA':'Send via WhatsApp',
  'Belum ada booking.':'No bookings yet.','Bukti terkirim':'Proof submitted.','Bukti pembayaran sudah diunggah.':'Payment proof has been uploaded.','Unduh invoice PDF':'Download invoice PDF','Pesan terkirim':'Message sent.',
  'Silakan login dulu':'Please sign in first','Akses ditolak':'Access denied',
  'Isi nama, email, No. WhatsApp yang valid, dan password minimal 8 karakter (maksimal 72 byte)':'Enter your name, a valid email and WhatsApp number, and a password of 8-72 characters (maximum 72 bytes).',
- 'Layanan email belum dikonfigurasi. Hubungi administrator.':'Email service is not configured. Please contact the administrator.',
  'Email sudah terdaftar':'This email is already registered.',
- 'Akun sudah dibuat, tetapi email verifikasi belum terkirim. Gunakan fitur kirim ulang verifikasi.':'Your account was created, but the verification email could not be sent. Please resend the verification email.',
  'Email atau password salah':'Incorrect email or password.',
- 'Email belum diverifikasi. Gunakan tombol kirim ulang email verifikasi.':'Your email is not verified. Use the resend verification button.',
- 'Tautan verifikasi tidak valid atau kedaluwarsa':'The verification link is invalid or has expired.',
- 'Email berhasil diverifikasi. Silakan masuk.':'Email verified successfully. Please sign in.',
  'Masukkan alamat email yang valid':'Please enter a valid email address.',
- 'Jika akun tersebut terdaftar dan belum diverifikasi, tautan verifikasi akan dikirim.':'If the account exists and is not yet verified, a verification link will be sent.',
- 'Jika email terdaftar dan terverifikasi, tautan reset password akan dikirim.':'If the email is registered and verified, a password reset link will be sent.',
- 'Tautan tidak valid atau password harus 8–72 byte':'The link is invalid or the password must be 8-72 bytes.',
- 'Tautan reset password tidak valid atau kedaluwarsa':'The password reset link is invalid or has expired.',
- 'Password berhasil diperbarui. Silakan masuk.':'Password updated successfully. Please sign in.',
- 'Password dan konfirmasi tidak sama':'The password and confirmation do not match.',
  'Nama, email, dan pesan wajib diisi':'Name, email, and message are required.',
  'Pilihan trip tidak valid':'The selected trip is not valid.',
  'Pilih gambar JPG/PNG/WEBP maksimal 3 MB':'Choose a JPG, PNG, or WEBP image up to 3 MB.',
  'File maksimal 3 MB':'File size must not exceed 3 MB.','Terjadi kesalahan server':'A server error occurred.',
- 'Booking tidak ditemukan':'Booking not found.','Masukkan email akun Anda terlebih dahulu.':'Enter your account email first.',
+ 'Booking tidak ditemukan':'Booking not found.',
  'Gagal, coba lagi':'Something went wrong. Please try again.'
 };
 const tr=text=>{if(siteLanguage!=='en')return text;
- const verificationLink=String(text).match(/^Tautan verifikasi telah dikirim ke (.+)\. Verifikasi email sebelum masuk\.$/);
- if(verificationLink)return `A verification link was sent to ${verificationLink[1]}. Verify your email before signing in.`;
  return englishText[text]||text};
 window.vintanaTranslate=tr;
 document.documentElement.lang=siteLanguage;
@@ -223,22 +206,14 @@ login(){return `<section class="auth-layout">
  <section id="login-view" class="auth-view"><p class="auth-eyebrow">${tr('SELAMAT DATANG KEMBALI')}</p><h1>${tr('Masuk')}</h1><p class="auth-intro">${tr('Silakan masuk untuk melanjutkan perjalanan Anda.')}</p>
   <form id="login" class="auth-form">${field('email','Email','email','required autocomplete="email"')}${field('password','Password','password','required autocomplete="current-password"')}<button class="auth-submit" type="submit">${tr('Masuk')} <i class="bi bi-arrow-right arrow-through arrow-through-horizontal"></i></button></form>
   <p id="login-feedback" class="auth-feedback" aria-live="polite" hidden></p>
-  <p class="auth-switch"><button id="show-forgot" type="button">${tr('Lupa password?')}</button></p>
-  <p class="auth-switch">${tr('Belum menerima email verifikasi?')} <button id="resend-verification" type="button">${tr('Kirim ulang')}</button></p>
   <p class="auth-switch">${tr('Belum punya akun?')} <button id="show-register" type="button">${tr('Daftar sekarang')}</button></p>
  </section>
  <section id="register-view" class="auth-view" hidden><p class="auth-eyebrow">${tr('MULAI PETUALANGANMU')}</p><h1>${tr('Buat akun')}</h1><p class="auth-intro">${tr('Daftar untuk menyimpan booking dan merencanakan trip.')}</p>
   <form id="reg" class="auth-form">${field('name',tr('Nama'),'text','required autocomplete="name"')}${field('email','Email','email','required autocomplete="email"')}${field('wa',tr('No. WhatsApp'),'tel','required placeholder="08xxxxxxxxxx" autocomplete="tel"')}${field('password',tr('Password (8–72 byte)'),'password','required minlength="8" maxlength="72" autocomplete="new-password"')}<button class="auth-submit" type="submit">${tr('DAFTAR')} <i class="bi bi-arrow-right arrow-through arrow-through-horizontal"></i></button></form>
   <p class="auth-switch">${tr('Sudah punya akun?')} <button id="show-login" type="button">${tr('Masuk')}</button></p>
  </section>
- <section id="forgot-view" class="auth-view" hidden><p class="auth-eyebrow">${tr('PEMULIHAN AKUN')}</p><h1>${tr('Lupa password?')}</h1><p class="auth-intro">${tr('Masukkan email akun Anda. Kami akan mengirim tautan untuk mengatur ulang password.')}</p>
-  <form id="forgot-form" class="auth-form">${field('email','Email','email','required autocomplete="email"')}<button class="auth-submit" type="submit">${tr('KIRIM TAUTAN')} <i class="bi bi-arrow-right arrow-through arrow-through-horizontal"></i></button></form>
-  <p id="forgot-feedback" class="auth-feedback" aria-live="polite" hidden></p><p class="auth-switch"><button id="back-to-login" type="button">${tr('Kembali ke login')}</button></p>
- </section>
 </div><div class="auth-bottom-row"><p class="auth-copyright">&copy; ${new Date().getFullYear()} Vintana Trip. ${tr('Hak cipta dilindungi.')}</p>${languageControl('auth-language-switch')}</div></div>
 </section>`},
-verify(){return wrap(tr('Verifikasi email'),`<div class="card max-w-xl space-y-3"><p id="verify-result" class="auth-feedback" aria-live="polite">${tr('Memverifikasi alamat email...')}</p><a class="font-semibold text-sea underline" href="#login">${tr('Kembali ke login')}</a></div>`)},
-reset(token){return wrap(tr('Atur ulang password'),`<form id="reset-password" class="card grid max-w-xl gap-3"><input type="hidden" name="token" value="${esc(token)}">${field('password',tr('Password baru'),'password','required minlength="8" maxlength="72" autocomplete="new-password"')}${field('confirm',tr('Ulangi password'),'password','required minlength="8" maxlength="72" autocomplete="new-password"')}<button class="cta justify-self-start" type="submit">${tr('Simpan password')}</button></form><p id="reset-result" class="auth-feedback max-w-xl" aria-live="polite" hidden></p><a class="mt-4 inline-block font-semibold text-sea underline" href="#login">${tr('Kembali ke login')}</a>`)},
 account(){return wrap(tr('Booking saya'),'<div id="mine" class="space-y-4"></div>')}
 };
 
@@ -279,9 +254,6 @@ function bindGalleryViewer(){const groups=galleryData(),viewer=$('#gallery-viewe
  viewer.addEventListener('keydown',event=>{if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();show(activePhoto+(event.key==='ArrowRight'?1:-1))}});
  viewer.addEventListener('touchstart',event=>{touchStartX=event.changedTouches[0].clientX},{passive:true});
  viewer.addEventListener('touchend',event=>{if(touchStartX===null)return;const distance=event.changedTouches[0].clientX-touchStartX;if(Math.abs(distance)>45)show(activePhoto+(distance<0?1:-1));touchStartX=null},{passive:true})}
-async function verifyEmailToken(token){try{const result=await api('/api/verify-email','POST',{token});authFeedback('verify-result',result.message)}
- catch(e){authFeedback('verify-result',e.message,'error')}}
-
 function render(){const[p,id,days]=(location.hash.slice(1)||'home').split('/');const page=pages[p]?p:'home';
  if(page==='account'&&!me)return location.hash='login';
  document.body.classList.toggle('auth-page',page==='login');
@@ -294,20 +266,11 @@ function render(){const[p,id,days]=(location.hash.slice(1)||'home').split('/');c
  if(page==='gallery')bindGalleryViewer();
  if(page==='booking')booking(id,days)
  if(page==='account')mine();
-  if(page==='verify')verifyEmailToken(id);
-  if(page==='reset')submit('#reset-password',async(v,f)=>{if(v.password!==v.confirm)throw Error(tr('Password dan konfirmasi tidak sama'));
-   const result=await api('/api/password/reset','POST',{token:v.token,password:v.password});f.hidden=true;authFeedback('reset-result',result.message)});
  const signIn=url=>async v=>{const u=await api(url,'POST',v);me=await api('/api/me');location.hash=u.role==='admin'?'home':'destination';if(u.role==='admin')location.href='/admin.html'};
   const showAuthView=id=>document.querySelectorAll('.auth-view').forEach(view=>view.hidden=view.id!==id);
   if($('#show-register'))$('#show-register').onclick=()=>{showAuthView('register-view');$('#register-view input').focus()};
   if($('#show-login'))$('#show-login').onclick=()=>{showAuthView('login-view');$('#login-view input').focus()};
-  if($('#show-forgot'))$('#show-forgot').onclick=()=>{showAuthView('forgot-view');$('#forgot-view input').focus()};
-  if($('#back-to-login'))$('#back-to-login').onclick=()=>{showAuthView('login-view');$('#login-view input').focus()};
-  if($('#resend-verification'))$('#resend-verification').onclick=async()=>{const email=$('#login input[name="email"]').value.trim();if(!email)return authFeedback('login-feedback','Masukkan email akun Anda terlebih dahulu.','error');
-   const button=$('#resend-verification');button.disabled=true;try{const result=await api('/api/verify-email/resend','POST',{email});authFeedback('login-feedback',result.message)}
-   catch(e){authFeedback('login-feedback',e.message,'error')}finally{button.disabled=false}};
   submit('#login',signIn('/api/login'));
   submit('#reg',async v=>{const result=await api('/api/register','POST',v);$('#login input[name="email"]').value=v.email;showAuthView('login-view');authFeedback('login-feedback',result.message)});
-  submit('#forgot-form',async v=>{const result=await api('/api/password/forgot','POST',v);authFeedback('forgot-feedback',result.message)});
  submit('#msg',async(v,f)=>{await api('/api/messages','POST',v);f.reset();alert(tr('Pesan terkirim'))})}
 (async()=>{S=await api('/api/site');brand=applyBrandTheme(S.brand);me=await api('/api/me').catch(()=>null);onhashchange=render;render()})();

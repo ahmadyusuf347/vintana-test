@@ -1,14 +1,7 @@
 require('dotenv').config();
-const express=require('express'),{Pool}=require('pg'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),multer=require('multer'),cookies=require('cookie-parser'),limit=require('express-rate-limit'),crypto=require('crypto'),nodemailer=require('nodemailer'),PDFDocument=require('pdfkit'),fs=require('fs').promises,path=require('path');
+const express=require('express'),{Pool}=require('pg'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),multer=require('multer'),cookies=require('cookie-parser'),limit=require('express-rate-limit'),PDFDocument=require('pdfkit'),fs=require('fs').promises,path=require('path');
 const {JWT_SECRET:S,ADMIN_EMAIL,ADMIN_PASSWORD}=process.env;
 if(!S||S.length<32) throw Error('JWT_SECRET minimal 32 karakter');
-const SMTP_HOST=process.env.SMTP_HOST,SMTP_PORT=Number(process.env.SMTP_PORT||587),SMTP_USER=process.env.SMTP_USER,SMTP_PASS=process.env.SMTP_PASS;
-const EMAIL_FROM=process.env.EMAIL_FROM,APP_URL=String(process.env.APP_URL||'').replace(/\/+$/,'');
-const SMTP_SECURE=process.env.SMTP_SECURE?process.env.SMTP_SECURE.toLowerCase()==='true':SMTP_PORT===465;
-const validAppUrl=(()=>{try{const protocol=new URL(APP_URL).protocol;return ['http:','https:'].includes(protocol)&&(process.env.NODE_ENV!=='production'||protocol==='https:')}catch{return false}})();
-const mailer=SMTP_HOST&&EMAIL_FROM&&validAppUrl&&Number.isInteger(SMTP_PORT)&&SMTP_PORT>0&&SMTP_PORT<65536&&Boolean(SMTP_USER)===Boolean(SMTP_PASS)
- ?nodemailer.createTransport({host:SMTP_HOST,port:SMTP_PORT,secure:SMTP_SECURE,requireTLS:!SMTP_SECURE,...(SMTP_USER?{auth:{user:SMTP_USER,pass:SMTP_PASS}}:{})})
- :null;
 if(!process.env.DATABASE_URL)throw Error('DATABASE_URL wajib diatur');
 const db=new Pool({connectionString:process.env.DATABASE_URL,max:5});
 const q=async(s,p)=>(await db.query(s,p)).rows;
@@ -23,18 +16,6 @@ const auth=admin=>h(async(req,res)=>{let u;try{u=jwt.verify(req.cookies.t,S)}cat
 const guard=a=>[(req,res,next)=>auth(a)(req,res,next).then(()=>req.ok&&next())];
 const login=(res,u)=>{res.cookie('t',jwt.sign({id:u.id},S,{expiresIn:'7d'}),{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:6048e5});res.json({name:u.name,role:u.role})};
 const slow=limit({windowMs:9e5,limit:20});
-const tokenDigest=token=>crypto.createHash('sha256').update(token).digest('hex');
-const hasMailConfig=()=>Boolean(mailer);
-const sendAuthEmail=async(to,subject,text)=>{if(!mailer)throw Error('SMTP belum dikonfigurasi. Isi SMTP_HOST, EMAIL_FROM, APP_URL, dan kredensial SMTP di environment.');
- await mailer.sendMail({from:EMAIL_FROM,to,subject,text})};
-async function createAuthToken(userId,purpose,hours){const token=crypto.randomBytes(32).toString('hex');
- await q('UPDATE auth_tokens SET used_at=now() WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL',[userId,purpose]);
- await q('INSERT INTO auth_tokens(user_id,purpose,token_hash,expires_at) VALUES($1,$2,$3,$4)',[userId,purpose,tokenDigest(token),new Date(Date.now()+hours*3600000)]);
- return token}
-async function sendVerificationEmail(user){const token=await createAuthToken(user.id,'verify',24),link=new URL(`/#verify/${token}`,APP_URL).toString();
- await sendAuthEmail(user.email,'Verifikasi email Vintana Trip',`Halo ${user.name},\n\nVerifikasi alamat email Anda dengan membuka tautan berikut:\n${link}\n\nTautan berlaku selama 24 jam. Jika Anda tidak membuat akun Vintana Trip, abaikan email ini.`)}
-async function sendPasswordResetEmail(user){const token=await createAuthToken(user.id,'reset',1),link=new URL(`/#reset/${token}`,APP_URL).toString();
- await sendAuthEmail(user.email,'Atur ulang password Vintana Trip',`Halo ${user.name},\n\nGunakan tautan berikut untuk mengatur ulang password Anda:\n${link}\n\nTautan berlaku selama 1 jam. Jika Anda tidak meminta reset password, abaikan email ini.`)}
 const TYPES=['slides','destinations','gallery','testimonials','stories'];
 const BRAND_DEFAULTS={logo:'/img/logo.png',loginImage:'/img/hero.jpg',primary:'#15566B',secondary:'#0D8BAA',accent:'#0D8BAA',text:'#27272A',muted:'#71717A',page:'#FFFFFF',surface:'#FFFFFF',border:'#E4E4E7',navBackground:'#FFFFFF',navText:'#15566B',navTopText:'#FFFFFF',footerBackground:'#15566B',footerText:'#FFFFFF',loginButton:'#15566B',loginButtonText:'#FFFFFF'};
 const BRAND_COLORS=Object.keys(BRAND_DEFAULTS).filter(k=>!['logo','loginImage'].includes(k));
@@ -48,39 +29,12 @@ app.get('/api/site',h(async(req,res)=>{const out={slides:[],destinations:[],gall
  res.json(out)}));
 app.post('/api/register',slow,h(async(req,res)=>{const{name,email,wa,password}=req.body;
  if(!name?.trim()||!/^\S+@\S+\.\S+$/.test(email)||!/^(\+?62|0)\d{8,13}$/.test(wa)||typeof password!=='string'||password.length<8||Buffer.byteLength(password,'utf8')>72)return fail(res,'Isi nama, email, No. WhatsApp yang valid, dan password minimal 8 karakter (maksimal 72 byte)');
- if(!hasMailConfig())return fail(res,'Layanan email belum dikonfigurasi. Hubungi administrator.',503);
- const[u]=await q('INSERT INTO users(name,email,wa,pass) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING id,name,email',[name.trim(),email.toLowerCase(),wa,await bcrypt.hash(password,10)]);
+ const[u]=await q('INSERT INTO users(name,email,wa,pass,email_verified_at) VALUES($1,$2,$3,$4,now()) ON CONFLICT(email) DO NOTHING RETURNING id,name,email',[name.trim(),email.toLowerCase(),wa,await bcrypt.hash(password,10)]);
  if(!u)return fail(res,'Email sudah terdaftar');
- try{await sendVerificationEmail(u)}catch(e){console.error('Gagal mengirim email verifikasi:',e);return fail(res,'Akun sudah dibuat, tetapi email verifikasi belum terkirim. Gunakan fitur kirim ulang verifikasi.',503)}
- res.status(201).json({message:`Tautan verifikasi telah dikirim ke ${u.email}. Verifikasi email sebelum masuk.`})}));
+ res.status(201).json({message:'Akun berhasil dibuat. Silakan masuk.'})}));
 app.post('/api/login',slow,h(async(req,res)=>{const[u]=await q('SELECT * FROM users WHERE email=$1',[String(req.body.email).toLowerCase()]);
  if(!u||!await bcrypt.compare(String(req.body.password),u.pass))return fail(res,'Email atau password salah',401);
- if(!u.email_verified_at)return fail(res,'Email belum diverifikasi. Gunakan tombol kirim ulang email verifikasi.',403);
  login(res,u)}));
-app.post('/api/verify-email',slow,h(async(req,res)=>{const token=String(req.body?.token||'');if(!/^[a-f0-9]{64}$/i.test(token))return fail(res,'Tautan verifikasi tidak valid atau kedaluwarsa');
- const[u]=await q(`WITH token AS (
-  UPDATE auth_tokens SET used_at=now() WHERE token_hash=$1 AND purpose='verify' AND used_at IS NULL AND expires_at>now() RETURNING user_id
- ) UPDATE users SET email_verified_at=COALESCE(email_verified_at,now()) WHERE id=(SELECT user_id FROM token) RETURNING id`,[tokenDigest(token)]);
- if(!u)return fail(res,'Tautan verifikasi tidak valid atau kedaluwarsa');res.json({message:'Email berhasil diverifikasi. Silakan masuk.'})}));
-app.post('/api/verify-email/resend',slow,h(async(req,res)=>{const email=String(req.body?.email||'').trim().toLowerCase();
- if(!/^\S+@\S+\.\S+$/.test(email))return fail(res,'Masukkan alamat email yang valid');
- if(!hasMailConfig())return fail(res,'Layanan email belum dikonfigurasi. Hubungi administrator.',503);
- const[u]=await q('SELECT id,name,email,email_verified_at FROM users WHERE email=$1',[email]);
- if(u&&!u.email_verified_at)try{await sendVerificationEmail(u)}catch(e){console.error('Gagal mengirim ulang email verifikasi:',e)}
- res.json({message:'Jika akun tersebut terdaftar dan belum diverifikasi, tautan verifikasi akan dikirim.'})}));
-app.post('/api/password/forgot',slow,h(async(req,res)=>{const email=String(req.body?.email||'').trim().toLowerCase();
- if(!/^\S+@\S+\.\S+$/.test(email))return fail(res,'Masukkan alamat email yang valid');
- if(!hasMailConfig())return fail(res,'Layanan email belum dikonfigurasi. Hubungi administrator.',503);
- const[u]=await q('SELECT id,name,email FROM users WHERE email=$1 AND email_verified_at IS NOT NULL',[email]);
- if(u)try{await sendPasswordResetEmail(u)}catch(e){console.error('Gagal mengirim email reset password:',e)}
- res.json({message:'Jika email terdaftar dan terverifikasi, tautan reset password akan dikirim.'})}));
-app.post('/api/password/reset',slow,h(async(req,res)=>{const token=String(req.body?.token||''),password=req.body?.password;
- if(!/^[a-f0-9]{64}$/i.test(token)||typeof password!=='string'||password.length<8||Buffer.byteLength(password,'utf8')>72)return fail(res,'Tautan tidak valid atau password harus 8–72 byte');
- const hash=await bcrypt.hash(password,10);
- const[u]=await q(`WITH token AS (
-  UPDATE auth_tokens SET used_at=now() WHERE token_hash=$1 AND purpose='reset' AND used_at IS NULL AND expires_at>now() RETURNING user_id
- ) UPDATE users SET pass=$2 WHERE id=(SELECT user_id FROM token) AND email_verified_at IS NOT NULL RETURNING id`,[tokenDigest(token),hash]);
- if(!u)return fail(res,'Tautan reset password tidak valid atau kedaluwarsa');res.json({message:'Password berhasil diperbarui. Silakan masuk.'})}));
 app.post('/api/logout',(req,res)=>res.clearCookie('t').json({}));
 app.get('/api/me',guard(),(req,res)=>res.json(req.user));
 app.post('/api/messages',slow,h(async(req,res)=>{const{name,email,wa,body}=req.body;if(!name||!email||!body)return fail(res,'Nama, email, dan pesan wajib diisi');
@@ -182,8 +136,6 @@ async function init(){
  await client.query(`CREATE TABLE IF NOT EXISTS users(id serial PRIMARY KEY,name text,email text UNIQUE,wa text,pass text,role text DEFAULT 'customer',created timestamptz DEFAULT now(),email_verified_at timestamptz);
  ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz DEFAULT now();
  ALTER TABLE users ALTER COLUMN email_verified_at DROP DEFAULT;
- CREATE TABLE IF NOT EXISTS auth_tokens(id serial PRIMARY KEY,user_id int NOT NULL REFERENCES users(id) ON DELETE CASCADE,purpose text NOT NULL CHECK(purpose IN ('verify','reset')),token_hash text NOT NULL UNIQUE,expires_at timestamptz NOT NULL,created_at timestamptz DEFAULT now(),used_at timestamptz);
- CREATE INDEX IF NOT EXISTS auth_tokens_user_purpose_idx ON auth_tokens(user_id,purpose,used_at);
  CREATE TABLE IF NOT EXISTS files(id serial PRIMARY KEY,mime text,data bytea,owner int,private boolean);
  CREATE TABLE IF NOT EXISTS items(id serial PRIMARY KEY,type text,data jsonb,sort int DEFAULT 0);
  CREATE TABLE IF NOT EXISTS settings(key text PRIMARY KEY,data jsonb);

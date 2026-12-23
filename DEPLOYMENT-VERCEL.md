@@ -72,17 +72,10 @@ Di **Vercel → Project → Settings → Environment Variables**, masukkan varia
 | `ADMIN_EMAIL`    | Email untuk akun administrator awal                            |
 | `ADMIN_PASSWORD` | Password kuat untuk akun administrator awal                    |
 | `NODE_ENV`       | `production`                                                   |
-| `APP_URL`        | URL HTTPS situs, misalnya `https://nama-domain.vercel.app`     |
-| `SMTP_HOST`      | Host SMTP provider email                                       |
-| `SMTP_PORT`      | Umumnya `587` atau `465`, sesuai provider                      |
-| `SMTP_SECURE`    | `false` untuk port 587, `true` untuk port 465 (ikuti provider) |
-| `SMTP_USER`      | Username SMTP                                                  |
-| `SMTP_PASS`      | Password/app password SMTP                                     |
-| `EMAIL_FROM`     | Alamat pengirim yang diizinkan provider SMTP                   |
 
-Email diperlukan untuk pendaftaran, verifikasi email, dan reset password. Pastikan `APP_URL` adalah URL HTTPS yang benar agar tautan email menuju ke situs yang di-deploy. Bila Preview memakai domain berbeda, atur `APP_URL` khusus untuk environment Preview.
+Pendaftaran langsung aktif setelah akun dibuat; email tidak dikirim. Fitur verifikasi email dan lupa/reset password tidak tersedia. Pastikan pengguna mengingat password yang dipakai.
 
-`ADMIN_EMAIL` dan `ADMIN_PASSWORD` hanya membuat akun admin ketika email tersebut belum ada. Mengubah kedua variabel setelah akun dibuat **tidak** mengubah password akun yang sudah ada; gunakan alur reset password melalui email untuk akun admin yang sudah dibuat.
+`ADMIN_EMAIL` dan `ADMIN_PASSWORD` hanya membuat akun admin ketika email tersebut belum ada. Mengubah kedua variabel setelah akun dibuat **tidak** mengubah password akun yang sudah ada.
 
 Jangan isi `PORT` pada Vercel. Vercel mengelola port/function runtime sendiri.
 
@@ -92,19 +85,18 @@ Jangan isi `PORT` pada Vercel. Vercel mengelola port/function runtime sendiri.
 2. Setelah status deployment berhasil, buka URL HTTPS Vercel.
 3. Periksa halaman utama, CSS, gambar, dan halaman admin.
 4. Uji koneksi database dengan memuat data situs. Pastikan tabel tersedia dan data awal hanya dibuat satu kali.
-5. Uji alur email: daftar akun, terima tautan verifikasi, login, dan (bila diperlukan) reset password.
+5. Uji registrasi, lalu pastikan pengguna dapat langsung login dengan email dan password yang baru dibuat.
 6. Uji booking, upload bukti pembayaran, upload gambar admin, akses `/files/...`, dan unduh invoice PDF setelah booking ditandai lunas.
 7. Login ke dashboard admin dan ganti data contoh (kontak, rekening, destinasi, harga, tanggal, logo, dan gambar) sebelum situs dibuka untuk umum.
 8. Lihat **Vercel → Deployments → Functions/Logs** serta log project Neon bila ada error.
 
 ## 6. Hubungkan domain sendiri (opsional)
 
-Di **Vercel → Project → Settings → Domains**, tambahkan domain dan ikuti instruksi DNS Vercel. Setelah HTTPS aktif, perbarui `APP_URL` ke domain tersebut pada environment Production, lalu redeploy. Pastikan email verifikasi dan reset password menggunakan domain baru.
+Di **Vercel → Project → Settings → Domains**, tambahkan domain dan ikuti instruksi DNS Vercel.
 
 ## Catatan operasional
 
 - Setiap push ke branch yang terhubung dapat memicu deployment baru otomatis. Pull request biasanya mendapat Preview Deployment.
 - Vercel menjalankan Express sebagai runtime serverless: jangan mengandalkan proses background yang terus berjalan, state dalam memori, atau penyimpanan file lokal yang persisten.
 - `express-rate-limit` saat ini menyimpan hitungan di memori proses. Di serverless, batas tersebut tidak dibagi antar-instance; gunakan rate-limit store eksternal bila membutuhkan pembatasan global yang konsisten.
-- Jika pengiriman email gagal dari function, periksa log dan kebijakan jaringan SMTP provider. Bila koneksi SMTP tidak tersedia, gunakan layanan email dengan API HTTPS.
 - Jika deployment gagal, pastikan framework Express terdeteksi (atau pilih `Other`), environment variables tersedia, Build Command benar, dan Neon mengizinkan koneksi dari aplikasi.
