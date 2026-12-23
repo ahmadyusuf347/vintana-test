@@ -1675,7 +1675,7 @@ body {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-end;
-    padding: 0 1.25rem clamp(10rem, 26vh, 16rem);
+    padding: 0 1.25rem clamp(7rem, 18vh, 10rem);
   }
   .hero-slider-slide::after {
     position: absolute;
