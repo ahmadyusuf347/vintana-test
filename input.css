@@ -5,7 +5,7 @@
 @layer components {
   input[type='file'] {
     display: block;
-    width: 100%;
+    width: auto;
     max-width: 100%;
     min-width: 0;
     overflow: hidden;
@@ -1553,6 +1553,12 @@ body {
   .gallery-viewer-figure img.gallery-slide-in {
     animation: none;
   }
+}
+.hero-slider-viewport {
+  height: 100vh;
+  height: 100dvh;
+  min-height: min(560px, 100vh);
+  min-height: min(560px, 100dvh);
 }
 .hero-slider-slide {
   z-index: 0;

@@ -1,5 +1,5 @@
 const tabs={dashboard:['speedometer2','Dashboard'],bookings:['receipt','Booking'],messages:['chat-left-text','Pesan'],slides:['images','Hero slider'],destinations:['geo-alt','Destinasi'],gallery:['camera','Galeri'],testimonials:['chat-quote','Testimonial'],stories:['journal-richtext','Story Travelers'],users:['people','Customer'],settings:['gear','Pengaturan'],branding:['palette','Tampilan & Brand']};
-const fields={slides:{title:'Judul',image:'Gambar'},gallery:{title:'Judul',images:'Foto galeri'},
+const fields={slides:{title:'Judul',description:'Deskripsi kecil',image:'Gambar'},gallery:{title:'Judul',images:'Foto galeri'},
  destinations:{name:'Nama',country:'Negara',rating:'Rating',features:'Fasilitas & termasuk paket (pisahkan koma)',packages:'Paket hari:harga per orang (contoh 3:2500000, 7:3800000)',dates:'Tanggal trip (contoh 2027-01-16, 2027-02-13)',description:'Deskripsi destinasi (opsional)',hotel:'Nama hotel (opsional)',image:'Foto lokasi',hotelImage:'Foto hotel (opsional)'},
  testimonials:{name:'Nama pelanggan',role:'Keterangan (opsional)',quote:'Isi ulasan',rating:'Rating (1–5)',image:'Foto pelanggan (opsional)'},
  stories:{title:'Judul cerita',name:'Nama traveler',role:'Destinasi / trip (opsional)',story:'Cerita perjalanan',image:'Foto sampul (opsional)',images:'Foto tambahan'},
