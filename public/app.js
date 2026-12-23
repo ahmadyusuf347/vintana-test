@@ -1,4 +1,4 @@
-let S,me,timer,brand=BRAND_DEFAULTS,navScrollHandler;
+let S,me,timer,testimonialTimer,brand=BRAND_DEFAULTS,navScrollHandler;
 let siteLanguage=localStorage.getItem('vintana-language')==='en'?'en':'id';
 const englishText={
  'Beranda':'Home','Destinasi':'Destinations','Galeri Trip':'Trip Gallery','Story Travelers':'Traveler Stories','Tentang Kami':'About Us','Kontak':'Contact',
@@ -245,7 +245,8 @@ function bindTestimonials(){const entries=S.testimonials||[];if(entries.length<2
  const show=n=>{active=(n+entries.length)%entries.length;$('#testimonial-card').innerHTML=testimonialMarkup(entries[active]);
   document.querySelectorAll('[data-test-index]').forEach((b,i)=>b.setAttribute('aria-current',String(i===active)))};
  document.querySelectorAll('[data-test-step]').forEach(b=>b.onclick=()=>show(active+Number(b.dataset.testStep)));
- document.querySelectorAll('[data-test-index]').forEach(b=>b.onclick=()=>show(Number(b.dataset.testIndex)))}
+ document.querySelectorAll('[data-test-index]').forEach(b=>b.onclick=()=>show(Number(b.dataset.testIndex)));
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)testimonialTimer=setInterval(()=>{if(document.visibilityState==='visible')show(active+1)},5000)}
 function bindGalleryViewer(){const groups=galleryData(),viewer=$('#gallery-viewer');if(!viewer)return;
  const image=$('#gallery-viewer-image'),title=$('#gallery-viewer-title'),count=$('#gallery-viewer-count'),previous=viewer.querySelector('[data-gallery-prev]'),next=viewer.querySelector('[data-gallery-next]');
  let activeGroup=0,activePhoto=0,opener=null,touchStartX=null;
@@ -261,7 +262,7 @@ function bindGalleryViewer(){const groups=galleryData(),viewer=$('#gallery-viewe
 function render(){const[p,id,days]=(location.hash.slice(1)||'home').split('/');const page=pages[p]?p:'home';
  if(page==='account'&&!me)return location.hash='login';
  document.body.classList.toggle('auth-page',page==='login');
- clearInterval(timer);nav(page);$('#app').innerHTML=pages[page](id);footer();scrollTo(0,0);
+ clearInterval(timer);clearInterval(testimonialTimer);nav(page);$('#app').innerHTML=pages[page](id);footer();scrollTo(0,0);
  const motion=window.gsap&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(motion)gsap.from('.item',{y:30,opacity:0,stagger:.08,duration:.6});
  if(page==='home'){const s=[...document.querySelectorAll('.slide')];let i=0;
