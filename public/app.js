@@ -63,6 +63,7 @@ document.documentElement.lang=siteLanguage;
 const languageControl=className=>`<div class="site-footer-language ${className||''}" role="group" aria-label="${tr('Pilih bahasa')}"><button type="button" data-language="id" aria-pressed="${siteLanguage==='id'}">IND</button><span aria-hidden="true">|</span><button type="button" data-language="en" aria-pressed="${siteLanguage==='en'}">ENG</button></div>`;
 const menu=[['home','Beranda'],['destination','Destinasi'],['about','Tentang Kami'],['contact','Kontak']];
 const footerMenu=[['home','Beranda'],['destination','Destinasi'],['gallery','Galeri Trip'],['stories','Story Travelers'],['about','Tentang Kami'],['contact','Kontak']];
+const socialUrl=value=>/^https?:\/\/[^\s"'<>]+$/i.test(String(value||''))?String(value):'';
 const wrap=(t,c)=>`<section class="mx-auto max-w-6xl px-5 pb-20 pt-32"><h1 class="mb-8 text-4xl font-extralight text-sea">${t}</h1>${c}</section>`;
 const price=n=>siteLanguage==='en'?'IDR '+Number(n).toLocaleString('en-US'):rp(n);
 const low=d=>Math.min(...d.packages.split(',').map(x=>+x.split(':')[1]));
@@ -141,10 +142,10 @@ function closeMenu(returnFocus){const panel=$('#menu-panel'),toggle=$('#menu-tog
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const travelersToggle=$('#travelers-toggle');if(travelersToggle?.getAttribute('aria-expanded')==='true'){travelersToggle.setAttribute('aria-expanded','false');travelersToggle.focus();return}if($('#menu-panel')?.classList.contains('is-open'))closeMenu(true)});
 window.addEventListener('resize',()=>{if(window.innerWidth>=768&&$('#menu-panel')?.classList.contains('is-open'))closeMenu(false)});
 
-function footer(){const c=S.company;$('#footer').innerHTML=`<div class="site-footer">
+function footer(){const c=S.company,socials=[['instagram','Instagram'],['tiktok','TikTok'],['youtube','YouTube']].map(([key,label])=>({label,url:socialUrl(c[key])})).filter(item=>item.url).map(item=>`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="${item.label} Vintana Trip" title="${item.label}"><i class="bi bi-${item.label.toLowerCase()}" aria-hidden="true"></i></a>`).join('');$('#footer').innerHTML=`<div class="site-footer">
  <div class="site-footer-content">
   <div><a href="#home" class="site-footer-brand"><img src="${esc(brand.logo)}" alt="Vintana Trip" class="h-14"></a>
-   <p class="mt-3 max-w-6xl text-sm">${tr('Temukan perjalanan dan pengalaman baru bersama Vintana Trip.')}</p></div>
+   <p class="mt-3 max-w-6xl text-sm">${tr('Temukan perjalanan dan pengalaman baru bersama Vintana Trip.')}</p>${socials?`<div class="mt-5"><h2 class="site-footer-heading">${tr('Ikuti kami')}</h2><div class="site-footer-socials">${socials}</div></div>`:''}</div>
   <div><h2 class="site-footer-heading">${tr('Jelajahi')}</h2><div class="site-footer-links">${footerMenu.map(([k,l])=>`<a href="#${k}">${tr(l)}</a>`).join('')}</div></div>
   <div><h2 class="site-footer-heading">${tr('Hubungi kami')}</h2><div class="site-footer-links">
    <a href="mailto:${encodeURIComponent(c.email)}"><i class="bi bi-envelope"></i> ${esc(c.email)}</a>

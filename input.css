@@ -580,6 +580,26 @@
   background: var(--brand-footer-background);
   color: var(--brand-footer-text);
 }
+.site-footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.site-footer-socials a {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--brand-footer-text) 35%, transparent);
+  border-radius: 9999px;
+  font-size: 1.15rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.site-footer-socials a:hover,
+.site-footer-socials a:focus-visible {
+  background: var(--brand-footer-text);
+  color: var(--brand-footer-background);
+}
 .site-footer-heading {
   color: var(--brand-footer-text);
 }
