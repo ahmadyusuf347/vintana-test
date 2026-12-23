@@ -7,7 +7,7 @@ const englishText={
  'Cerita Perjalanan':'Travel Story','Cerita ini belum tersedia.':'This story is not available.',
  'Cerita perjalanan para traveler':'Stories from our travelers','Pengalaman nyata dari perjalanan yang telah mereka jalani bersama Vintana Trip.':'Real experiences from journeys they have taken with Vintana Trip.',
  'Belum ada cerita traveler.':'No traveler stories yet.',
- 'Lihat Paket':'View Package','Akun':'Account','Akun saya':'My account','Logout':'Log out','PESAN SEKARANG':'BOOK NOW',
+ 'Lihat Paket':'View Package','Akun':'Account','Pesanan Saya':'My Orders','Logout':'Log out','PESAN SEKARANG':'BOOK NOW',
  'Dashboard':'Dashboard','Hotel':'Hotel','Traveler Vintana':'Vintana traveler',
  'Buka menu':'Open menu','Tutup menu':'Close menu','Slide kiri':'Previous slide','Slide kanan':'Next slide',
  'Lihat':'View','Foto sebelumnya':'Previous photo','Foto berikutnya':'Next photo','Tutup foto':'Close photo',
@@ -41,9 +41,9 @@ const englishText={
  'Daftar untuk menyimpan booking dan merencanakan trip.':'Sign up to save bookings and plan your trips.',
  'Password (8–72 byte)':'Password (8-72 bytes)','DAFTAR':'SIGN UP','Sudah punya akun?':'Already have an account?',
  'Akun berhasil dibuat. Silakan masuk.':'Account created. Please sign in.',
- 'Booking saya':'My bookings','Transfer ke':'Transfer to','a.n.':'in the name of','lalu unggah bukti dan kirim juga lewat WhatsApp.':'then upload your proof of payment and send it via WhatsApp.',
+ 'Pesanan dibuat':'Order placed','Transfer ke':'Transfer to','a.n.':'in the name of','lalu unggah bukti dan kirim juga lewat WhatsApp.':'then upload your proof of payment and send it via WhatsApp.',
  'Status:':'Status:','Unggah bukti':'Upload proof of payment','Kirim via WA':'Send via WhatsApp',
- 'Belum ada booking.':'No bookings yet.','Bukti terkirim':'Proof submitted.','Bukti pembayaran sudah diunggah.':'Payment proof has been uploaded.','Unduh invoice PDF':'Download invoice PDF','Pesan terkirim':'Message sent.',
+ 'Belum ada pesanan.':'No orders yet.','Bukti terkirim':'Proof submitted.','Bukti pembayaran sudah diunggah.':'Payment proof has been uploaded.','Unduh invoice PDF':'Download invoice PDF','Pesan terkirim':'Message sent.',
  'Silakan login dulu':'Please sign in first','Akses ditolak':'Access denied',
  'Isi nama, email, No. WhatsApp yang valid, dan password minimal 8 karakter (maksimal 72 byte)':'Enter your name, a valid email and WhatsApp number, and a password of 8-72 characters (maximum 72 bytes).',
  'Email sudah terdaftar':'This email is already registered.',
@@ -105,7 +105,7 @@ function nav(page){const navLink=([k,l])=>`<a href="#${k}" class="border-b-2 py-
   <div class="site-nav-links">${links}</div>
   <div class="site-nav-actions">${me?`<div id="site-account" class="site-account">
    <button id="site-account-toggle" class="site-account-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="site-account-menu"><span>${me.role==='admin'?'Admin':tr('Akun')}</span><i class="bi bi-chevron-down"></i></button>
-   <div id="site-account-menu" class="site-account-menu" role="menu" hidden><a href="${me.role==='admin'?'/admin.html':'#account'}" role="menuitem">${me.role==='admin'?tr('Dashboard'):tr('Akun saya')}</a><button id="out" class="account-logout" type="button" role="menuitem"><i class="bi bi-box-arrow-right"></i> ${tr('Logout')}</button></div>
+   <div id="site-account-menu" class="site-account-menu" role="menu" hidden><a href="${me.role==='admin'?'/admin.html':'#account'}" role="menuitem">${me.role==='admin'?tr('Dashboard'):tr('Pesanan Saya')}</a><button id="out" class="account-logout" type="button" role="menuitem"><i class="bi bi-box-arrow-right"></i> ${tr('Logout')}</button></div>
   </div>`:`<a class="nav-login" href="#login"><span class="nav-login-label">${tr('Masuk')}</span><span class="nav-login-arrow"><i class="bi bi-arrow-up-right arrow-through"></i></span></a>`}</div>
  </div><button id="menu-backdrop" class="site-nav-backdrop" aria-label="${tr('Tutup menu')}" tabindex="-1"></button></nav>`;
  const navbar=$('#site-navbar');
@@ -214,14 +214,17 @@ login(){return `<section class="auth-layout">
  </section>
 </div><div class="auth-bottom-row"><p class="auth-copyright">&copy; ${new Date().getFullYear()} Vintana Trip. ${tr('Hak cipta dilindungi.')}</p>${languageControl('auth-language-switch')}</div></div>
 </section>`},
-account(){return wrap(tr('Booking saya'),'<div id="mine" class="space-y-4"></div>')}
+account(){return wrap(tr('Pesanan Saya'),'<div id="mine" class="space-y-4"></div>')}
 };
 
 async function mine(){const c=S.company,list=await api('/api/bookings');
- $('#mine').innerHTML=`<div class="card">${tr('Transfer ke')} <b>${esc(c.bank)} ${esc(c.account)}</b> ${tr('a.n.')} ${esc(c.holder)}, ${tr('lalu unggah bukti dan kirim juga lewat WhatsApp.')}</div>`+(list.map(b=>`<div class="card space-y-2"><p><b>#${b.id} ${esc(b.destination)}</b>, ${esc(b.trip_date)}, ${esc(b.days)} ${tr('hari')}, ${b.people} ${tr('orang')}</p><p>${price(b.total)}. ${tr('Status:')} <b>${tr(b.status)}</b></p>
+ const locale=siteLanguage==='en'?'en-US':'id-ID';
+ const orders=list.map(b=>{const createdAt=b.created?new Date(b.created).toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'}):'-';
+  return `<div class="card space-y-2"><p class="text-sm text-zinc-500">${tr('Pesanan dibuat')}: ${createdAt}</p><p><b>#${b.id} ${esc(b.destination)}</b>, ${esc(b.trip_date)}, ${esc(b.days)} ${tr('hari')}, ${b.people} ${tr('orang')}</p><p>${price(b.total)}. ${tr('Status:')} <b>${tr(b.status)}</b></p>
  ${b.proof?`<p class="text-sm text-zinc-500">${tr('Bukti pembayaran sudah diunggah.')}</p>`:`<form id="p${b.id}" class="flex flex-wrap gap-2"><input type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="text-sm"><button class="btn">${tr('Unggah bukti')}</button></form>`}
  <a class="btn !bg-green-700" target="_blank" rel="noopener" href="https://wa.me/${esc(c.whatsapp)}?text=${encodeURIComponent(`${tr('Halo, saya')} ${me.name}. ${tr('Ini bukti transfer untuk booking')} #${b.id} ${b.destination}, ${tr('total')} ${price(b.total)}.`)}"><i class="bi bi-whatsapp"></i> ${tr('Kirim via WA')}</a>
- ${b.status==='Lunas'?`<a class="btn inline-flex" href="/api/bookings/${b.id}/invoice" download="Vintana-Invoice-${b.id}.pdf"><i class="bi bi-file-earmark-pdf"></i> ${tr('Unduh invoice PDF')}</a>`:''}</div>`).join('')||`<p>${tr('Belum ada booking.')} <a class="underline" href="#destination">${tr('Pilih destinasi')}</a></p>`);
+ ${b.status==='Lunas'?`<a class="btn inline-flex" href="/api/bookings/${b.id}/invoice" download="Vintana-Invoice-${b.id}.pdf"><i class="bi bi-file-earmark-pdf"></i> ${tr('Unduh invoice PDF')}</a>`:''}</div>`});
+ $('#mine').innerHTML=`<div class="card">${tr('Transfer ke')} <b>${esc(c.bank)} ${esc(c.account)}</b> ${tr('a.n.')} ${esc(c.holder)}, ${tr('lalu unggah bukti dan kirim juga lewat WhatsApp.')}</div>`+(orders.join('')||`<p>${tr('Belum ada pesanan.')} <a class="underline" href="#destination">${tr('Pilih destinasi')}</a></p>`);
  list.forEach(b=>submit('#p'+b.id,async(v,f)=>{await api(`/api/bookings/${b.id}/proof`,'POST',new FormData(f));alert(tr('Bukti terkirim'));mine()}))}
 
 function booking(destId,packageDays){const f=$('#book'),m=$('#month'),today=new Date().toISOString().slice(0,10);
