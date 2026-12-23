@@ -51,7 +51,12 @@ async function load(){
   c=`<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">${cards.map(([l,v,k])=>`<div class="card"><p class="text-sm font-medium">${l}</p><p class="mt-2 text-2xl font-bold" ${k?`data-unread-count="${k}"`:''}>${v}</p></div>`).join('')}</div><h2 class="mb-3 font-semibold">Booking terbaru</h2>${bk(D.bookings.slice(0,5))}`}
  else if(t==='bookings')c=bk(D.bookings);
  else if(t==='messages')c=table(['Pengirim','Pesan',''],D.messages.map(m=>[`${esc(m.name)}<br>${esc(m.email)}<br>${esc(m.wa)}`,esc(m.body),act('msg',m.id,'Hapus')]));
- else if(t==='users')c=table(['Nama','Email','WhatsApp'],D.users.map(u=>[esc(u.name),esc(u.email),esc(u.wa)]));
+ else if(t==='users')c=table(['Nama','Email','WhatsApp','Aksi'],D.users.map(u=>[esc(u.name),esc(u.email),esc(u.wa),`<button class="btn px-3 py-1 text-xs" type="button" data-reset-user="${u.id}" data-user-name="${esc(u.name)}">Reset password</button>`]))+`<dialog id="reset-password-dialog" class="w-11/12 max-w-lg rounded-2xl border-0 p-6 shadow-xl backdrop:bg-black/50"><form id="reset-customer-password" class="grid gap-4">
+ <h2 class="text-xl font-semibold">Reset password customer</h2><p>Customer: <strong id="reset-customer-name"></strong></p><p class="text-sm text-zinc-500">Sampaikan password baru melalui saluran pribadi. Sesi login customer yang lama akan berakhir.</p><input type="hidden" name="userId">
+ <label class="text-sm font-medium">Password baru<input class="inp mt-1" type="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+ <label class="text-sm font-medium">Ulangi password<input class="inp mt-1" type="password" name="confirmPassword" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+ <div class="flex flex-wrap gap-2"><button type="submit" class="btn">Simpan password baru</button><button type="button" data-close-reset class="rounded-md border px-4 py-2">Batal</button></div>
+ </form></dialog>`;
  else if(t==='settings')c=`<h2 class="mb-2 font-semibold">About Us</h2>${form('about','about',S.about)}<h2 class="mb-2 font-semibold">Kontak dan rekening</h2>${form('company','company',S.company)}`;
  else if(t==='branding')c=`<h2 class="mb-2 font-semibold">Pengaturan tampilan website</h2>${brandingForm(S.brand)}`;
  else if(t==='stories')c=`<div id="editor">${form('item',t)}</div>`+table(['Gambar','Judul cerita','Traveler',''],(S[t]||[]).map(x=>{const image=x.image||itemImages(t,x)[0];return [image?`<img src="${esc(image)}" alt="" class="h-12 w-16 rounded object-cover">`:'—',esc(x.title),esc(x.name),act('edit',x.id,'Edit')+act('del',x.id,'Hapus')]}));
@@ -81,6 +86,13 @@ async function load(){
  document.querySelectorAll('[data-status]').forEach(s=>s.onchange=()=>{$(`[data-save-status="${s.dataset.status}"]`).disabled=s.value===s.dataset.originalStatus});
  document.querySelectorAll('[data-save-status]').forEach(b=>b.onclick=async()=>{const s=$(`[data-status="${b.dataset.saveStatus}"]`);if(!s||s.value===s.dataset.originalStatus)return;
   b.disabled=true;try{await api('/api/admin/bookings/'+b.dataset.saveStatus,'PUT',{status:s.value});await load()}catch(e){alert(e.message);b.disabled=false}});
+ document.querySelectorAll('[data-reset-user]').forEach(button=>button.onclick=()=>{const dialog=$('#reset-password-dialog'),form=$('#reset-customer-password');
+  form.reset();form.elements.userId.value=button.dataset.resetUser;$('#reset-customer-name').textContent=button.dataset.userName;dialog.showModal();form.elements.password.focus()});
+ const resetDialog=$('#reset-password-dialog');
+ if(resetDialog){resetDialog.querySelector('[data-close-reset]').onclick=()=>resetDialog.close();
+  submit('#reset-customer-password',async(v,f)=>{if(v.password!==v.confirmPassword)throw Error('Password dan konfirmasi tidak sama');
+   const result=await api(`/api/admin/users/${encodeURIComponent(v.userId)}/password`,'PUT',{password:v.password});
+   f.reset();resetDialog.close();alert(result.message)})}
  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=async()=>{const{act:a,id}=b.dataset;
   if(a==='edit'){$('#editor').innerHTML=form('item',t,S[t].find(x=>x.id==id));bind(Number(id));scrollTo(0,0);return}
   if(!confirm('Hapus data ini?'))return;await api(`/api/admin/${a==='msg'?'messages':'items'}/${id}`,'DELETE');load()})}

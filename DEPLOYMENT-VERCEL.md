@@ -73,7 +73,7 @@ Di **Vercel → Project → Settings → Environment Variables**, masukkan varia
 | `ADMIN_PASSWORD` | Password kuat untuk akun administrator awal                    |
 | `NODE_ENV`       | `production`                                                   |
 
-Pendaftaran langsung aktif setelah akun dibuat; email tidak dikirim. Fitur verifikasi email dan lupa/reset password tidak tersedia. Pastikan pengguna mengingat password yang dipakai.
+Pendaftaran langsung aktif setelah akun dibuat; email tidak dikirim. Tidak ada verifikasi email atau pemulihan password mandiri. Admin dapat mengatur password baru melalui **Dashboard → Customer → Reset password**. Password lama tidak dapat dilihat dan reset password akan mengakhiri sesi customer tersebut.
 
 `ADMIN_EMAIL` dan `ADMIN_PASSWORD` hanya membuat akun admin ketika email tersebut belum ada. Mengubah kedua variabel setelah akun dibuat **tidak** mengubah password akun yang sudah ada.
 

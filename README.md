@@ -14,7 +14,7 @@ Lihat [Panduan Deployment Vercel dengan GitHub dan Neon](DEPLOYMENT-VERCEL.md).
 
 Tabel dan data contoh dibuat otomatis. Akun admin dibuat saat pertama kali dijalankan; mengubah ADMIN_PASSWORD setelahnya tidak mengganti password lama.
 Dashboard menampilkan jumlah booking dan pesan yang belum dibaca. Jumlah tersebut diperbarui otomatis, lalu ditandai terbaca setelah menu Booking atau Pesan dibuka. Perubahan status booking harus disimpan melalui tombol **Simpan**.
-Akun pelanggan dapat langsung digunakan setelah registrasi. Fitur verifikasi email dan lupa password tidak tersedia; pengguna harus mengingat password akunnya.
+Akun pelanggan dapat langsung digunakan setelah registrasi. Tidak ada verifikasi email atau pemulihan password mandiri; admin dapat mengatur password baru melalui **Dashboard → Customer → Reset password**. Password lama tidak dapat dilihat dan sesi customer yang direset akan berakhir.
 Setelah login, pelanggan dapat membuka menu **Pesanan Saya** untuk melihat seluruh riwayat pesanan, tanggal dibuat, status pembayaran, dan bukti pembayaran.
 
 ## Deploy ke Hostinger (paket dengan Node.js Web App)

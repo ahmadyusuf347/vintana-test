@@ -10,11 +10,12 @@ app.use(express.json(),cookies(),express.static('public'));
 const up=multer({limits:{fileSize:3e6},fileFilter:(r,f,cb)=>cb(null,/^image\/(jpeg|png|webp)$/.test(f.mimetype))});
 const h=f=>(req,res,next)=>f(req,res).catch(next);
 const fail=(res,m,c=400)=>res.status(c).json({error:m});
-const auth=admin=>h(async(req,res)=>{let u;try{u=jwt.verify(req.cookies.t,S)}catch{return fail(res,'Silakan login dulu',401)}
- [req.user]=await q('SELECT id,name,email,wa,role FROM users WHERE id=$1',[u.id]);
- if(!req.user||(admin&&req.user.role!=='admin'))return fail(res,'Akses ditolak',403);req.ok=true});
+const auth=admin=>h(async(req,res)=>{let token;try{token=jwt.verify(req.cookies.t,S)}catch{return fail(res,'Silakan login dulu',401)}
+ [req.user]=await q('SELECT id,name,email,wa,role,token_version FROM users WHERE id=$1',[token.id]);
+ if(!req.user||Number(req.user.token_version||0)!==Number(token.tokenVersion||0))return fail(res,'Sesi berakhir, silakan masuk kembali',401);
+ if(admin&&req.user.role!=='admin')return fail(res,'Akses ditolak',403);req.ok=true});
 const guard=a=>[(req,res,next)=>auth(a)(req,res,next).then(()=>req.ok&&next())];
-const login=(res,u)=>{res.cookie('t',jwt.sign({id:u.id},S,{expiresIn:'7d'}),{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:6048e5});res.json({name:u.name,role:u.role})};
+const login=(res,u)=>{res.cookie('t',jwt.sign({id:u.id,tokenVersion:Number(u.token_version||0)},S,{expiresIn:'7d'}),{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:6048e5});res.json({name:u.name,role:u.role})};
 const slow=limit({windowMs:9e5,limit:20});
 const TYPES=['slides','destinations','gallery','testimonials','stories'];
 const BRAND_DEFAULTS={logo:'/img/logo.png',loginImage:'/img/hero.jpg',primary:'#15566B',secondary:'#0D8BAA',accent:'#0D8BAA',text:'#27272A',muted:'#71717A',page:'#FFFFFF',surface:'#FFFFFF',border:'#E4E4E7',navBackground:'#FFFFFF',navText:'#15566B',navTopText:'#FFFFFF',footerBackground:'#15566B',footerText:'#FFFFFF',loginButton:'#15566B',loginButtonText:'#FFFFFF'};
@@ -106,6 +107,12 @@ A.get('/data',h(async(req,res)=>res.json({
  bookings:await q('SELECT b.*,u.name,u.email,u.wa FROM bookings b JOIN users u ON u.id=user_id ORDER BY b.id DESC'),
  messages:await q('SELECT * FROM messages ORDER BY id DESC'),
  users:await q("SELECT id,name,email,wa,created FROM users WHERE role='customer' ORDER BY id DESC")})));
+A.put('/users/:id/password',h(async(req,res)=>{const id=Number(req.params.id),password=req.body?.password;
+ if(!Number.isSafeInteger(id)||id<1)return fail(res,'Customer tidak ditemukan',404);
+ if(typeof password!=='string'||password.length<8||Buffer.byteLength(password,'utf8')>72)return fail(res,'Password harus 8–72 byte');
+ const[user]=await q("UPDATE users SET pass=$1,token_version=token_version+1 WHERE id=$2 AND role='customer' RETURNING id",[await bcrypt.hash(password,10),id]);
+ if(!user)return fail(res,'Customer tidak ditemukan',404);
+ res.json({message:'Password customer berhasil direset. Sesi lama sudah berakhir.'})}));
 A.get('/unread-counts',h(async(req,res)=>{const [bookings]=await q('SELECT count(*)::int AS count FROM bookings WHERE admin_read_at IS NULL');
  const [messages]=await q('SELECT count(*)::int AS count FROM messages WHERE admin_read_at IS NULL');
  res.json({bookings:Number(bookings.count),messages:Number(messages.count)})}));
@@ -133,9 +140,10 @@ async function init(){
  try{
  await client.query('BEGIN');
  await client.query('SELECT pg_advisory_xact_lock($1)',[739184205]);
- await client.query(`CREATE TABLE IF NOT EXISTS users(id serial PRIMARY KEY,name text,email text UNIQUE,wa text,pass text,role text DEFAULT 'customer',created timestamptz DEFAULT now(),email_verified_at timestamptz);
+ await client.query(`CREATE TABLE IF NOT EXISTS users(id serial PRIMARY KEY,name text,email text UNIQUE,wa text,pass text,role text DEFAULT 'customer',created timestamptz DEFAULT now(),email_verified_at timestamptz,token_version int NOT NULL DEFAULT 0);
  ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at timestamptz DEFAULT now();
  ALTER TABLE users ALTER COLUMN email_verified_at DROP DEFAULT;
+ ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version int NOT NULL DEFAULT 0;
  CREATE TABLE IF NOT EXISTS files(id serial PRIMARY KEY,mime text,data bytea,owner int,private boolean);
  CREATE TABLE IF NOT EXISTS items(id serial PRIMARY KEY,type text,data jsonb,sort int DEFAULT 0);
  CREATE TABLE IF NOT EXISTS settings(key text PRIMARY KEY,data jsonb);
